@@ -6,6 +6,7 @@ import './header';
 import './library/panels';
 import './library/scan';
 import './library/backup';
+import './library/sidebarSearch';
 import './quickLaunch';
 import './settings/hotkeys';
 import './settings/settings';

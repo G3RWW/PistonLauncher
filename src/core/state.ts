@@ -10,6 +10,19 @@ export const sidebarCollapsed = new Set<string>();
 
 export let currentView: View = { type: 'library' };
 export let tileIndex = 0;
+export let sidebarFilter = '';
+
+export function setSidebarFilter(next: string) {
+  sidebarFilter = next;
+}
+
+// "Uncategorized" stays the actual data key everywhere (storage, category
+// matching, the visibleCategories empty-hiding rule below) — only the
+// label shown to the user changes, so nothing that reads app.category
+// needs to know about the rename.
+export function categoryDisplayName(category: string): string {
+  return category === 'Uncategorized' ? 'Unsorted' : category;
+}
 
 // `apps`/`categories` are reassigned (not just mutated) in a couple of
 // places — imported bindings can't be reassigned directly from other

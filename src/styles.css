@@ -22,6 +22,108 @@
   --bone: #e7e2d6;
   --dim: #8c8579;
   --danger: #b5544a;
+
+  /* ---- Spacing scale ----
+     Existing rules keep their own hand-picked values (rewriting every
+     margin/padding in a 3000-line stylesheet blind, with no way to
+     visually verify the result, is a good way to introduce dozens of
+     tiny regressions) — but any new component built going forward
+     should pull from this scale rather than inventing another
+     one-off number, so spacing actually stays consistent over time. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* ---- Type scale ----
+     The stylesheet has accumulated 19 distinct font-size values
+     (10px, 10.5px, 11px, 11.5px, 12px, 12.5px...) — mostly a handful
+     of px apart for no real reason. This collapses that down to six
+     deliberate steps; new rules should pick one of these. */
+  --text-xs: 10.5px;
+  --text-sm: 11.5px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+
+  /* ---- Radius scale ----
+     The base app stays sharp-cornered by default (0) — roundedness
+     is a per-theme personality choice (see settings/themes/), not a
+     base-app default. --radius-full is for genuinely circular/pill
+     shapes regardless of theme. */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-full: 999px;
+
+  /* ---- Motion tokens ---- */
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.2s ease;
+  --transition-slow: 0.3s ease;
+}
+
+/* ============================================================
+   Accessibility: focus visibility
+   ============================================================
+   Text inputs already have their own focus treatment (a border-color
+   change instead of the browser's default outline, defined per-input
+   near each form). Nothing else interactive in the app — buttons,
+   links, tiles, cards, tabs, swatches — has ANY visible focus
+   indicator, which means keyboard-only navigation is effectively
+   unusable throughout the app right now: you can Tab through
+   elements with no way to see which one is focused.
+
+   :focus-visible (rather than :focus) means this only appears for
+   keyboard/programmatic focus, not on every mouse click — so it adds
+   nothing visually for mouse users while making Tab navigation
+   actually work. */
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* A few elements sit flush against neighboring content or already
+   use a border/background as their selected-state, where an offset
+   ring would look cramped or fight with that existing treatment —
+   an inset ring stays visible without overlapping anything. */
+.tile-cover:focus-visible,
+.tile-title-row:focus-visible,
+.course-card:focus-visible,
+.theme-swatch:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: -2px;
+}
+
+/* ============================================================
+   Accessibility: reduced motion
+   ============================================================
+   Respects the OS-level "reduce motion" preference. This covers the
+   app's own entrance animation (riseIn) and every theme's decorative
+   motion (drifting backgrounds, twinkling stars, pulsing borders,
+   button sheens) uniformly — themes load as CSS injected after this
+   stylesheet, but !important here still wins regardless of source
+   order or a theme's own specificity, so this can't be silently
+   bypassed by any theme, current or future. Elements still end up in
+   their correct final state (e.g. a tile's entrance animation still
+   completes to opacity: 1 via its forwards fill-mode) — they just
+   get there instantly instead of visibly animating. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 html, body { height: 100%; }
@@ -211,6 +313,23 @@ body.is-dragging .category-section { border-color: var(--line); }
 .category-section.drag-over {
   border-color: var(--brass);
   background: rgba(201, 151, 74, 0.05);
+}
+
+/* Matches .sidebar-group.unsorted — same "needs attention" cue for the
+   auto-generated holding category, wherever it's shown. */
+.category-section.unsorted {
+  border-left: 2px dashed var(--brass-dim);
+}
+
+.sidebar-app-link.broken {
+  color: var(--danger);
+}
+.sidebar-broken-icon {
+  width: 12px;
+  height: 12px;
+  color: var(--danger);
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 /* ---------- Grid & tiles ---------- */
@@ -698,7 +817,90 @@ body.is-dragging * {
 }
 .home-link:hover { color: var(--brass); border-left-color: var(--brass); }
 
+/* ---------- Sidebar search (secondary to Ctrl+Space quick launch) ---------- */
+
+.sidebar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  margin-bottom: 16px;
+  transition: border-color 0.15s ease;
+}
+.sidebar-search:focus-within { border-color: var(--brass); }
+.sidebar-search .icon { color: var(--dim); }
+
+.sidebar-search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  color: var(--bone);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+}
+.sidebar-search input::placeholder { color: var(--dim); }
+.sidebar-search input:focus { outline: none; }
+
+.sidebar-search-hint {
+  color: var(--dim);
+  font-size: 9.5px;
+  border: 1px solid var(--line);
+  padding: 1px 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .sidebar-group { margin-bottom: 2px; }
+
+/* Unsorted is an auto-generated holding pen, not a real category — the
+   dashed border + amber icon read as "needs your attention" rather than
+   just another folder, without introducing a whole new warning color. */
+.sidebar-group.unsorted .sidebar-group-header {
+  border-left: 2px dashed var(--brass-dim);
+  padding-left: 8px;
+}
+.sidebar-group.unsorted .sidebar-group-header .icon {
+  width: 11px;
+  height: 11px;
+  color: var(--brass-dim);
+}
+
+/* Mini running-state dot for a sidebar app link — reuses the same pulse
+   animation as .running-dot / .running-dot-badge so "running" always
+   looks like the same thing everywhere it appears. Deliberately no label
+   or timer here (that detail lives in the header running-bar only) — see
+   the running-state note below. */
+.sidebar-running-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--moss);
+  animation: runningPulse 1.4s ease infinite;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Drag handle: hidden until hover so the list doesn't look cluttered at
+   rest, appears with the row so the draggable affordance is obvious
+   without needing to explain it. Requires main.ts to render
+   <i data-lucide="grip-vertical" class="icon drag-handle"></i> as the
+   first child of .sidebar-app-link and call lucide.createIcons() again
+   after any re-render. */
+.sidebar-app-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.drag-handle {
+  color: var(--dim);
+  opacity: 0;
+  cursor: grab;
+  transition: opacity 0.15s ease;
+}
+.sidebar-app-link:hover .drag-handle { opacity: 1; }
 
 .sidebar-group-header {
   font-family: 'IBM Plex Mono', monospace;
@@ -730,6 +932,14 @@ body.is-dragging * {
   padding: 6px 8px;
   border-left: 2px solid transparent;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+/* Truncation moved from .sidebar-app-link itself onto this child span —
+   now that the link can hold an icon and a running-dot alongside the
+   label, truncating the flex container directly would clip those too.
+   main.ts should wrap the app name in <span class="sidebar-app-label">. */
+.sidebar-app-label {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1242,6 +1452,74 @@ body.is-dragging * {
   color: var(--brass);
 }
 
+/* ---------- Menu items: icon + label layout, dividers, submenus ----------
+   .menu-item works on both <button> (a leaf action) and <div> (a submenu
+   trigger) so the icon/label/hover treatment stays identical either way. */
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--bone);
+  text-align: left;
+  padding: 9px 14px;
+  cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  position: relative;
+}
+.menu-item:hover,
+.menu-item.has-submenu:hover > .icon:not(.submenu-caret) {
+  background: var(--panel);
+  color: var(--brass);
+}
+.menu-item .icon { color: var(--dim); }
+.menu-item:hover .icon { color: var(--brass); }
+
+.menu-item.danger:hover {
+  background: var(--panel);
+  color: var(--danger);
+}
+.menu-item.danger:hover .icon { color: var(--danger); }
+
+.menu-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 6px 0;
+}
+
+.submenu-caret {
+  margin-left: auto;
+}
+
+/* Submenu flyout: sits flush against the parent item's right edge with a
+   1px overlap (margin-left: -1px), so there's no gap for the cursor to
+   fall into on the way from the trigger to the submenu — avoids the
+   classic "menu closes before I reach it" hover-menu bug. */
+.has-submenu .submenu {
+  display: none;
+  position: absolute;
+  top: -1px;
+  left: 100%;
+  margin-left: -1px;
+}
+.has-submenu:hover .submenu {
+  display: flex;
+}
+
+.menu-trigger.icon-only {
+  padding: 12px;
+  display: inline-flex;
+  align-items: center;
+}
+.menu-trigger.icon-only .icon {
+  width: 16px;
+  height: 16px;
+}
+
 /* ---------- Settings modal (Sound / Themes / Shortcuts) ---------- */
 
 .settings-content {
@@ -1700,6 +1978,21 @@ body.is-dragging * {
 .header-nav-link:hover {
   color: var(--brass);
   background: var(--panel-raised);
+}
+
+.header-nav-link.active {
+  color: var(--brass);
+  border-bottom: 2px solid var(--brass);
+}
+
+/* ---------- Lucide icons ---------- */
+
+.icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2px;
+  flex-shrink: 0;
+  vertical-align: -2px;
 }
 
 /* ---------- Habit card ---------- */

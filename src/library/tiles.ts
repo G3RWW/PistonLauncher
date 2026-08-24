@@ -9,6 +9,24 @@ export function closeAllMenus() {
 }
 document.addEventListener('click', closeAllMenus);
 
+// .tile-cover and .tile-title-row are plain <div>s carrying their own
+// click handlers (launch / view-details respectively) rather than real
+// <button>s, since they sit inside one bigger draggable tile. That
+// means neither was ever reachable via Tab or activatable with
+// Enter/Space — this makes them behave like real interactive elements
+// without changing how they look or how mouse users already use them.
+function makeKeyboardActivatable(el: HTMLElement, label: string, onActivate: () => void) {
+  el.tabIndex = 0;
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', label);
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onActivate();
+    }
+  });
+}
+
 export function buildTile(app: AppEntry): HTMLDivElement {
   const tile = document.createElement('div');
   tile.className = 'tile';
@@ -89,6 +107,7 @@ export function buildTile(app: AppEntry): HTMLDivElement {
     cover.textContent = initials(app.name);
   }
   cover.addEventListener('click', () => launchAndTrack(app));
+  makeKeyboardActivatable(cover, `Launch ${app.name}`, () => launchAndTrack(app));
 
   const playOverlay = document.createElement('div');
   playOverlay.className = 'play-overlay';
@@ -98,6 +117,10 @@ export function buildTile(app: AppEntry): HTMLDivElement {
   const titleRow = document.createElement('div');
   titleRow.className = 'tile-title-row';
   titleRow.addEventListener('click', () => {
+    setCurrentView({ type: 'app', id: app.id });
+    renderView();
+  });
+  makeKeyboardActivatable(titleRow, `View details for ${app.name}`, () => {
     setCurrentView({ type: 'app', id: app.id });
     renderView();
   });

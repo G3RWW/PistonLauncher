@@ -9,13 +9,50 @@ import {
   formatPlaytime,
   initials,
   visibleCategories,
+  sidebarFilter,
+  categoryDisplayName,
 } from '../core/state';
-import { totalPlaytimeFor, totalPlaytimeAll, sessions, effectiveDurationSec } from '../core/sessions';
+import { totalPlaytimeFor, totalPlaytimeAll, sessions, effectiveDurationSec, hasActiveSession } from '../core/sessions';
 import { buildTile, syncGrid } from './tiles';
 import { renameCategory, deleteCategory, launchAndTrack, editAppPath } from '../core/actions';
 import { buildHabitCard, renderHabitPage } from '../habit';
 import { renderCoursesPage, renderCourseDetail } from '../courses';
 import { groupSessionsByPeriod, colorForIndex, type PeriodGrouping } from '../core/statsHelpers';
+
+// Builds one sidebar app row: name (truncatable), a running-state dot
+// when the app has an active session (mirrors the same runningPulse dot
+// used in the header running-bar and on tiles — same visual language
+// everywhere "running" is shown), and a broken-path marker for apps
+// whose last launch failed (mirrors .tile-broken's danger coloring).
+function buildSidebarAppLink(app: AppEntry): HTMLAnchorElement {
+  const link = document.createElement('a');
+  link.className = 'sidebar-app-link';
+  if (currentView.type === 'app' && currentView.id === app.id) link.classList.add('active');
+  if (app.launchFailed) link.classList.add('broken');
+
+  const label = document.createElement('span');
+  label.className = 'sidebar-app-label';
+  label.textContent = app.name;
+  link.appendChild(label);
+
+  if (app.launchFailed) {
+    const warn = document.createElement('i');
+    warn.dataset.lucide = 'alert-circle';
+    warn.className = 'icon sidebar-broken-icon';
+    warn.title = 'Last launch failed — path may have moved';
+    link.appendChild(warn);
+  } else if (hasActiveSession(app.id)) {
+    const dot = document.createElement('span');
+    dot.className = 'sidebar-running-dot';
+    link.appendChild(dot);
+  }
+
+  link.addEventListener('click', () => {
+    setCurrentView({ type: 'app', id: app.id });
+    renderView();
+  });
+  return link;
+}
 
 // ============================================================
 // Targeted (partial) DOM updates — only the thing that changed re-renders
@@ -56,7 +93,8 @@ export function refreshSidebarGroup(category: string) {
   );
   if (!header) return;
   const group = header.parentElement!;
-  const catApps = apps.filter((a) => a.category === category);
+  const q = sidebarFilter.trim().toLowerCase();
+  const catApps = apps.filter((a) => a.category === category && (!q || a.name.toLowerCase().includes(q)));
 
   const countEl = header.querySelector('.sidebar-count');
   if (countEl) countEl.textContent = `(${catApps.length})`;
@@ -73,16 +111,9 @@ export function refreshSidebarGroup(category: string) {
   }
   list.innerHTML = '';
   for (const app of catApps) {
-    const link = document.createElement('a');
-    link.className = 'sidebar-app-link';
-    if (currentView.type === 'app' && currentView.id === app.id) link.classList.add('active');
-    link.textContent = app.name;
-    link.addEventListener('click', () => {
-      setCurrentView({ type: 'app', id: app.id });
-      renderView();
-    });
-    list.appendChild(link);
+    list.appendChild(buildSidebarAppLink(app));
   }
+  (window as any).lucide?.createIcons();
 }
 
 // Common "an app changed" refresh: updates just the affected category
@@ -120,11 +151,21 @@ export function renderSidebarNav() {
   const nav = document.querySelector<HTMLElement>('#category-nav')!;
   nav.innerHTML = '';
 
+  const q = sidebarFilter.trim().toLowerCase();
+
   for (const category of visibleCategories()) {
-    const catApps = apps.filter((a) => a.category === category);
+    const catApps = apps.filter((a) => a.category === category && (!q || a.name.toLowerCase().includes(q)));
+
+    // While actively filtering, a category with nothing matching just
+    // adds noise — skip it rather than showing an empty, collapsed-looking
+    // group. Without a filter, empty user-made categories still show
+    // (visibleCategories already hides Uncategorized specifically when
+    // it's empty).
+    if (q && catApps.length === 0) continue;
 
     const group = document.createElement('div');
     group.className = 'sidebar-group';
+    if (category === 'Uncategorized') group.classList.add('unsorted');
 
     const header = document.createElement('div');
     header.className = 'sidebar-group-header';
@@ -135,7 +176,7 @@ export function renderSidebarNav() {
     chevron.textContent = sidebarCollapsed.has(category) ? '▸' : '▾';
 
     const label = document.createElement('span');
-    label.textContent = ` ${category} `;
+    label.textContent = ` ${categoryDisplayName(category)} `;
 
     const count = document.createElement('span');
     count.className = 'sidebar-count';
@@ -148,25 +189,22 @@ export function renderSidebarNav() {
     });
     group.appendChild(header);
 
-    if (!sidebarCollapsed.has(category)) {
+    // While filtering, force groups open so matches are actually visible
+    // rather than hidden behind a collapsed state set before the filter
+    // was typed.
+    if (!sidebarCollapsed.has(category) || q) {
       const list = document.createElement('div');
       list.className = 'sidebar-app-list';
       for (const app of catApps) {
-        const link = document.createElement('a');
-        link.className = 'sidebar-app-link';
-        if (currentView.type === 'app' && currentView.id === app.id) link.classList.add('active');
-        link.textContent = app.name;
-        link.addEventListener('click', () => {
-          setCurrentView({ type: 'app', id: app.id });
-          renderView();
-        });
-        list.appendChild(link);
+        list.appendChild(buildSidebarAppLink(app));
       }
       group.appendChild(list);
     }
 
     nav.appendChild(group);
   }
+
+  (window as any).lucide?.createIcons();
 }
 
 // ============================================================
@@ -191,7 +229,7 @@ export function renderLibrary() {
 
   for (const category of visibleCategories()) {
     const section = document.createElement('div');
-    section.className = 'category-section';
+    section.className = 'category-section' + (category === 'Uncategorized' ? ' unsorted' : '');
     section.id = `cat-${category}`;
     section.dataset.category = category;
 
@@ -199,7 +237,7 @@ export function renderLibrary() {
 
     const headingLabel = document.createElement('span');
     headingLabel.className = 'heading-label';
-    headingLabel.innerHTML = `<span class="chevron">${libraryCollapsed.has(category) ? '▸' : '▾'}</span> ${category}`;
+    headingLabel.innerHTML = `<span class="chevron">${libraryCollapsed.has(category) ? '▸' : '▾'}</span> ${categoryDisplayName(category)}`;
     headingLabel.addEventListener('click', () => toggleLibraryCollapse(category));
     heading.appendChild(headingLabel);
 
@@ -708,6 +746,14 @@ export function renderView() {
   document.querySelector('#app-stats')!.classList.toggle('hidden', !isStats);
   document.querySelector('#app-habit')!.classList.toggle('hidden', !isHabit);
   document.querySelector('#app-courses')!.classList.toggle('hidden', !isCourses);
+
+  // Header tab underline follows whichever top-level section is active.
+  // An app-detail view isn't "in" any single tab, so none get the
+  // active state there rather than showing a misleading one.
+  const activeLinkId = isStats ? '#stats-link' : isHabit ? '#habit-link' : isCourses ? '#courses-link' : isLibrary ? '#home-link' : null;
+  document.querySelectorAll('.header-nav-link').forEach((link) => {
+    link.classList.toggle('active', activeLinkId !== null && link.matches(activeLinkId));
+  });
 
   if (isDetail) {
     renderAppDetail((currentView as { type: 'app'; id: string }).id);

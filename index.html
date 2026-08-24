@@ -4,11 +4,21 @@
     <meta charset="UTF-8" />
     <title>Piston Launcher</title>
     <link rel="stylesheet" href="/src/styles.css" />
+    <!-- Lucide icons. For the real app, prefer `npm install lucide` and
+         `import { createIcons, icons } from 'lucide'` in main.ts instead of
+         this CDN tag — same data-lucide="" markup either way. -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
   </head>
   <body>
     <div id="app">
       <aside id="sidebar">
         <h1 class="logo">Piston Launcher</h1>
+
+        <div class="sidebar-search">
+          <i data-lucide="search" class="icon"></i>
+          <input id="sidebar-filter" type="text" placeholder="Filter library" />
+          <span class="sidebar-search-hint">Ctrl+Space</span>
+        </div>
 
         <nav id="category-nav"></nav>
       </aside>
@@ -17,24 +27,58 @@
         <header id="app-header">
           <div class="header-left">
             <div class="header-nav">
-              <a href="#" id="home-link" class="header-nav-link">Library</a>
+              <a href="#" id="home-link" class="header-nav-link active">Library</a>
               <a href="#" id="stats-link" class="header-nav-link">Stats</a>
               <a href="#" id="habit-link" class="header-nav-link">Habit</a>
               <a href="#" id="courses-link" class="header-nav-link">Courses</a>
             </div>
 
             <div class="menu-bar">
-              <div class="menu" data-menu="file">
-                <button class="menu-trigger">File</button>
+              <div class="menu" data-menu="manage">
+                <button class="menu-trigger">Manage</button>
                 <div class="menu-dropdown">
-                  <button id="open-add-panel-btn">Add Apps</button>
-                  <button id="new-category-btn">New Category</button>
-                  <button id="export-data-btn">Export Data...</button>
-                  <button id="import-data-btn">Import Data...</button>
+                  <button id="open-add-panel-btn" class="menu-item">
+                    <i data-lucide="square-plus" class="icon"></i>
+                    <span>Add apps&hellip;</span>
+                  </button>
+
+                  <div class="menu-divider"></div>
+
+                  <!-- Rename/delete a specific category already live as
+                       the ✎ / ✕ icons on each category heading in the
+                       main content — this only needs the context-free
+                       "create a new one" action, so it stays a flat item
+                       rather than a one-item submenu. -->
+                  <button id="new-category-btn" class="menu-item">
+                    <i data-lucide="folder-plus" class="icon"></i>
+                    <span>Add category&hellip;</span>
+                  </button>
+
+                  <div class="menu-divider"></div>
+
+                  <div class="menu-item has-submenu">
+                    <i data-lucide="cloud" class="icon"></i>
+                    <span>Backup</span>
+                    <i data-lucide="chevron-right" class="icon submenu-caret"></i>
+                    <div class="menu-dropdown submenu">
+                      <button id="export-data-btn" class="menu-item">
+                        <i data-lucide="upload" class="icon"></i>
+                        <span>Back up library&hellip;</span>
+                      </button>
+                      <button id="import-data-btn" class="menu-item">
+                        <i data-lucide="download" class="icon"></i>
+                        <span>Restore from backup&hellip;</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <button id="settings-btn" class="menu-trigger">Settings</button>
-              <button id="about-btn" class="menu-trigger">About</button>
+              <button id="settings-btn" class="menu-trigger icon-only" aria-label="Settings">
+                <i data-lucide="settings" class="icon"></i>
+              </button>
+              <button id="about-btn" class="menu-trigger icon-only" aria-label="About">
+                <i data-lucide="info" class="icon"></i>
+              </button>
             </div>
           </div>
 
@@ -176,5 +220,14 @@
     </div>
 
     <script type="module" src="/src/main.ts"></script>
+    <script>
+      // Renders every data-lucide="..." element into an inline SVG.
+      // If you switch to `npm install lucide`, call createIcons({ icons })
+      // from main.ts instead, at the end of your render/mount logic —
+      // and again after any dynamic re-render (sidebar list, tiles, etc.)
+      // since new data-lucide elements added after the fact need this
+      // called again to pick them up.
+      lucide.createIcons();
+    </script>
   </body>
 </html>
