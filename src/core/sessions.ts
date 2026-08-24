@@ -1,6 +1,18 @@
 import type { Session } from './types';
 import { loadSessions, saveSessions } from './storage';
 
+// Kept as a live, readable snapshot for code that just wants to *read*
+// current session state (render.ts, statsHelpers.ts, etc.) without a
+// storage round-trip per access. Refreshed after every mutation below.
+//
+// IMPORTANT: every mutation function re-reads from storage immediately
+// before changing anything, rather than trusting this snapshot. The
+// overlay window is a completely separate JS runtime with its own
+// independent copy of this module — if a mutation here just read from
+// `sessions` (this array) instead of storage, a pause/resume/end
+// applied from the overlay could get silently overwritten the next
+// time this window's own stale copy gets saved back, since neither
+// window's in-memory copy ever includes the other's more recent write.
 export let sessions: Session[] = loadSessions();
 
 export function setSessions(next: Session[]) {
@@ -38,9 +50,11 @@ export function getActiveSessionForPid(pid: number): Session | undefined {
 }
 
 export function startSession(appId: string, pid?: number): Session {
+  const fresh = loadSessions();
   const session: Session = { id: crypto.randomUUID(), appId, startedAt: Date.now(), pid };
-  sessions.push(session);
-  saveSessions(sessions);
+  fresh.push(session);
+  saveSessions(fresh);
+  sessions = fresh;
   return session;
 }
 
@@ -51,15 +65,18 @@ export function startSession(appId: string, pid?: number): Session {
 // currently tracked" — like the overlay's focus-check — otherwise loses
 // track of the app the moment that happens.
 export function reassignSessionPid(sessionId: string, pid: number) {
-  const session = sessions.find((s) => s.id === sessionId);
+  const fresh = loadSessions();
+  const session = fresh.find((s) => s.id === sessionId);
   if (session && !session.endedAt) {
     session.pid = pid;
-    saveSessions(sessions);
+    saveSessions(fresh);
+    sessions = fresh;
   }
 }
 
 export function endSession(sessionId: string) {
-  const session = sessions.find((s) => s.id === sessionId);
+  const fresh = loadSessions();
+  const session = fresh.find((s) => s.id === sessionId);
   if (session && !session.endedAt) {
     // Fold any still-open pause into pausedMs before closing out, so a
     // session that was paused right up until it ended is counted correctly.
@@ -68,28 +85,34 @@ export function endSession(sessionId: string) {
       session.pausedAt = undefined;
     }
     session.endedAt = Date.now();
-    saveSessions(sessions);
+    saveSessions(fresh);
+    sessions = fresh;
   }
 }
 
 export function pauseSession(sessionId: string) {
-  const session = sessions.find((s) => s.id === sessionId);
+  const fresh = loadSessions();
+  const session = fresh.find((s) => s.id === sessionId);
   if (session && !session.endedAt && !session.pausedAt) {
     session.pausedAt = Date.now();
-    saveSessions(sessions);
+    saveSessions(fresh);
+    sessions = fresh;
   }
 }
 
 export function resumeSession(sessionId: string) {
-  const session = sessions.find((s) => s.id === sessionId);
+  const fresh = loadSessions();
+  const session = fresh.find((s) => s.id === sessionId);
   if (session && session.pausedAt) {
     session.pausedMs = (session.pausedMs || 0) + (Date.now() - session.pausedAt);
     session.pausedAt = undefined;
-    saveSessions(sessions);
+    saveSessions(fresh);
+    sessions = fresh;
   }
 }
 
 export function removeSessionsForApp(appId: string) {
-  setSessions(sessions.filter((s) => s.appId !== appId));
-  saveSessions(sessions);
+  const fresh = loadSessions().filter((s) => s.appId !== appId);
+  saveSessions(fresh);
+  sessions = fresh;
 }

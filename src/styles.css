@@ -88,22 +88,6 @@ body {
   background: rgba(201, 151, 74, 0.06);
 }
 
-#new-category-btn {
-  margin-top: auto;
-  background: none;
-  color: var(--dim);
-  border: 1px solid var(--line);
-  padding: 10px;
-  cursor: pointer;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  transition: border-color 0.15s ease, color 0.15s ease;
-}
-
-#new-category-btn:hover { border-color: var(--brass); color: var(--brass); }
-
 /* ---------- Main ---------- */
 
 #main { flex: 1; padding: 30px 36px; overflow-y: auto; }

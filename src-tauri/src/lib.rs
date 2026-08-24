@@ -2,6 +2,7 @@ use sysinfo::{Pid, System};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::ffi::c_void;
+use tauri::Manager;
 use walkdir::WalkDir;
 use windows_icons::get_icon_base64_by_path;
 use windows::core::PCWSTR;
@@ -305,6 +306,34 @@ pub fn run() {
             get_window_rect_for_pid,
             copy_file_to_folder
         ])
+        .on_window_event(|window, event| {
+            // The overlay window is only ever hidden, never closed,
+            // during normal use (so the global shortcut can show it
+            // instantly without recreating it). That means its webview
+            // — and everything running inside it: the reminders/focus
+            // timer tick loop, the tracked-process poller, the render
+            // loop — keeps running as an invisible background process
+            // even after the main window closes, unless we explicitly
+            // tear it down too.
+            //
+            // Listening for `Destroyed` rather than `CloseRequested` is
+            // deliberate: `Destroyed` only fires once the main window
+            // is *actually* gone, which only happens after the
+            // frontend's own `onCloseRequested` handler (which resets
+            // timer/reminder state before the app closes) has already
+            // run to completion. Acting on `CloseRequested` instead
+            // would risk racing that cleanup and exiting before it
+            // finishes.
+            if let tauri::WindowEvent::Destroyed = event {
+                if window.label() == "main" {
+                    let app_handle = window.app_handle();
+                    if let Some(overlay) = app_handle.get_webview_window("overlay") {
+                        let _ = overlay.destroy();
+                    }
+                    app_handle.exit(0);
+                }
+            }
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
