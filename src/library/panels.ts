@@ -6,6 +6,7 @@ import { customPrompt } from '../core/dialogs';
 import { tryGetIcon } from '../core/icon';
 import { upsertApp } from '../core/actions';
 import { renderView } from './render';
+import { refreshCategoryManagerList } from './categoryManager';
 
 // ---- Add-apps popout panel ----
 
@@ -78,6 +79,7 @@ document.querySelector<HTMLButtonElement>('#new-category-btn')!.addEventListener
     categories.push(name.trim());
     saveCategories(categories);
     renderView(); // structural: new section needs to be created
+    refreshCategoryManagerList(); // keep the Manage Categories modal's own list in sync
   }
 });
 

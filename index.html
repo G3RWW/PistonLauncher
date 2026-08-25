@@ -41,36 +41,14 @@
                     <i data-lucide="square-plus" class="icon"></i>
                     <span>Add apps&hellip;</span>
                   </button>
-
-                  <div class="menu-divider"></div>
-
-                  <!-- Rename/delete a specific category already live as
-                       the ✎ / ✕ icons on each category heading in the
-                       main content — this only needs the context-free
-                       "create a new one" action, so it stays a flat item
-                       rather than a one-item submenu. -->
-                  <button id="new-category-btn" class="menu-item">
-                    <i data-lucide="folder-plus" class="icon"></i>
-                    <span>Add category&hellip;</span>
+                  <button id="open-manage-categories-btn" class="menu-item">
+                    <i data-lucide="layout-grid" class="icon"></i>
+                    <span>Manage categories&hellip;</span>
                   </button>
-
-                  <div class="menu-divider"></div>
-
-                  <div class="menu-item has-submenu">
+                  <button id="open-manage-backups-btn" class="menu-item">
                     <i data-lucide="cloud" class="icon"></i>
-                    <span>Backup</span>
-                    <i data-lucide="chevron-right" class="icon submenu-caret"></i>
-                    <div class="menu-dropdown submenu">
-                      <button id="export-data-btn" class="menu-item">
-                        <i data-lucide="upload" class="icon"></i>
-                        <span>Back up library&hellip;</span>
-                      </button>
-                      <button id="import-data-btn" class="menu-item">
-                        <i data-lucide="download" class="icon"></i>
-                        <span>Restore from backup&hellip;</span>
-                      </button>
-                    </div>
-                  </div>
+                    <span>Manage backups&hellip;</span>
+                  </button>
                 </div>
               </div>
               <button id="settings-btn" class="menu-trigger icon-only" aria-label="Settings">
@@ -146,6 +124,68 @@
         <div class="modal-actions">
           <button id="scan-cancel-btn">Cancel</button>
           <button id="scan-add-btn">Add Selected</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manage categories: reorder, rename, delete, add — the real
+         functions behind the "Manage categories…" menu item.
+         "Uncategorized" is deliberately not listed here; it's an
+         auto-generated fallback bucket, not something the user manages
+         directly (matches the existing rule that skips it in the
+         category-heading rename/delete icons). -->
+    <div id="manage-categories-modal" class="modal hidden">
+      <div class="modal-content manage-categories-content">
+        <h2>Manage Categories</h2>
+        <p class="modal-subtext">Reorder, rename, or delete your categories.</p>
+
+        <div id="manage-categories-list" class="manage-categories-list"></div>
+
+        <button id="new-category-btn" class="add-row-btn">
+          <i data-lucide="folder-plus" class="icon"></i>
+          <span>Add category&hellip;</span>
+        </button>
+
+        <div class="modal-actions">
+          <button id="manage-categories-close-btn">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manage backups: the existing manual export/import, plus a real
+         (if modest) "settings" piece — an optional periodic reminder,
+         since there's no auto-backup scheduler to configure yet. -->
+    <div id="manage-backups-modal" class="modal hidden">
+      <div class="modal-content manage-backups-content">
+        <h2>Manage Backups</h2>
+
+        <div class="backup-last-row">
+          <span>Last backup</span>
+          <span id="last-backup-label">Never</span>
+        </div>
+
+        <div class="backup-action-row">
+          <button id="export-data-btn" class="menu-item">
+            <i data-lucide="upload" class="icon"></i>
+            <span>Back up library&hellip;</span>
+          </button>
+          <button id="import-data-btn" class="menu-item">
+            <i data-lucide="download" class="icon"></i>
+            <span>Restore from backup&hellip;</span>
+          </button>
+        </div>
+
+        <div class="backup-reminder-row">
+          <label class="backup-reminder-label">
+            <input type="checkbox" id="backup-reminder-toggle" />
+            <span>Remind me to back up every</span>
+          </label>
+          <input type="number" id="backup-reminder-days" min="1" max="90" value="7" />
+          <span>days</span>
+        </div>
+
+        <div class="modal-actions">
+          <button id="manage-backups-close-btn">Close</button>
         </div>
       </div>
     </div>

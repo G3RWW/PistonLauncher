@@ -7,6 +7,8 @@ import './library/panels';
 import './library/scan';
 import './library/backup';
 import './library/sidebarSearch';
+import './library/categoryManager';
+import './library/backupManager';
 import './quickLaunch';
 import './settings/hotkeys';
 import './settings/settings';

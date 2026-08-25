@@ -1,7 +1,16 @@
 import { save, open } from '@tauri-apps/plugin-dialog';
 import { writeTextFile, readTextFile } from '@tauri-apps/plugin-fs';
-import { loadApps, saveApps, loadCategories, saveCategories, saveSessions, loadSessions } from '../core/storage';
+import {
+  loadApps,
+  saveApps,
+  loadCategories,
+  saveCategories,
+  saveSessions,
+  loadSessions,
+  saveLastBackupAt,
+} from '../core/storage';
 import { customConfirm, customAlert } from '../core/dialogs';
+import { refreshLastBackupLabel } from './backupManager';
 
 async function exportData() {
   const ok = await customConfirm('Export data?', 'Save a backup of all apps, categories, and playtime history.');
@@ -22,6 +31,8 @@ async function exportData() {
 
   try {
     await writeTextFile(path, JSON.stringify(data, null, 2));
+    saveLastBackupAt(Date.now());
+    refreshLastBackupLabel();
     await customAlert('Export complete', `Backup saved to:\n${path}`);
   } catch (err) {
     console.error('Export failed:', err);

@@ -1428,7 +1428,7 @@ body.is-dragging * {
   left: 0;
   background: var(--panel-raised);
   border: 1px solid var(--line);
-  min-width: 190px;
+  min-width: 224px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
   z-index: 50;
   flex-direction: column;
@@ -3329,3 +3329,173 @@ body.is-dragging * {
 .overlay-course-link:hover {
   text-decoration: underline;
 }
+
+/* ============================================================
+   Manage Categories modal — reorder, rename, delete
+   ============================================================ */
+
+.manage-categories-content,
+.manage-backups-content {
+  width: 460px;
+}
+
+.modal-subtext {
+  margin: 0 0 14px;
+  color: var(--dim);
+  font-size: 11.5px;
+}
+
+.manage-categories-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+  max-height: 320px;
+  margin-bottom: 14px;
+}
+
+.manage-categories-empty {
+  padding: 16px 4px;
+  color: var(--dim);
+  font-size: 12px;
+  text-align: center;
+}
+
+.category-manager-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background: var(--panel-raised);
+}
+
+.category-manager-order {
+  display: flex;
+  flex-direction: column;
+}
+
+.category-order-btn,
+.category-manager-icon-btn {
+  background: none;
+  border: none;
+  color: var(--dim);
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.category-order-btn .icon,
+.category-manager-icon-btn .icon {
+  width: 13px;
+  height: 13px;
+}
+.category-order-btn:hover:not(:disabled) { color: var(--brass); }
+.category-order-btn:disabled { color: var(--line); cursor: default; }
+
+.category-manager-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--bone);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.category-manager-count {
+  color: var(--dim);
+  font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.category-manager-actions {
+  display: flex;
+  gap: 6px;
+}
+.category-manager-icon-btn:hover { color: var(--brass); }
+.category-manager-icon-btn.danger:hover { color: var(--danger); }
+
+.add-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px;
+  background: none;
+  border: 1px dashed var(--line);
+  color: var(--dim);
+  cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+}
+.add-row-btn:hover {
+  border-color: var(--brass-dim);
+  color: var(--brass);
+}
+.add-row-btn .icon { width: 14px; height: 14px; }
+
+/* ============================================================
+   Manage Backups modal
+   ============================================================ */
+
+.backup-last-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+  font-size: 12px;
+}
+.backup-last-row span:first-child { color: var(--dim); }
+.backup-last-row span:last-child { color: var(--bone); font-family: 'IBM Plex Mono', monospace; }
+
+.backup-action-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 14px;
+}
+.backup-action-row .menu-item {
+  background: var(--panel-raised);
+  padding: 10px 12px;
+}
+.backup-action-row .menu-item:hover { background: var(--panel); }
+
+.backup-reminder-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.backup-reminder-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  flex: 1;
+}
+.backup-reminder-label input[type='checkbox'] {
+  accent-color: var(--brass);
+  width: 14px;
+  height: 14px;
+}
+
+#backup-reminder-days {
+  width: 44px;
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  color: var(--bone);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  padding: 4px 6px;
+  text-align: center;
+}
+#backup-reminder-days:disabled { opacity: 0.4; }
+#backup-reminder-days:focus { outline: none; border-color: var(--brass); }

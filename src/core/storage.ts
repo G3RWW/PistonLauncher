@@ -72,3 +72,27 @@ export function saveHabitAppId(id: string | null) {
   if (id) localStorage.setItem(HABIT_APP_KEY, id);
   else localStorage.removeItem(HABIT_APP_KEY);
 }
+
+// Backup reminder is intentionally simple: a day interval (or off) plus
+// a last-backup timestamp, checked once at startup. There's no
+// scheduled/automatic backup yet — this only ever nudges the user to
+// run the existing manual export themselves.
+const BACKUP_REMINDER_DAYS_KEY = 'launcher-backup-reminder-days';
+const LAST_BACKUP_AT_KEY = 'launcher-last-backup-at';
+
+export function loadBackupReminderDays(): number | null {
+  const raw = localStorage.getItem(BACKUP_REMINDER_DAYS_KEY);
+  return raw ? Number(raw) : null;
+}
+export function saveBackupReminderDays(days: number | null) {
+  if (days && days > 0) localStorage.setItem(BACKUP_REMINDER_DAYS_KEY, String(days));
+  else localStorage.removeItem(BACKUP_REMINDER_DAYS_KEY);
+}
+
+export function loadLastBackupAt(): number | null {
+  const raw = localStorage.getItem(LAST_BACKUP_AT_KEY);
+  return raw ? Number(raw) : null;
+}
+export function saveLastBackupAt(timestamp: number) {
+  localStorage.setItem(LAST_BACKUP_AT_KEY, String(timestamp));
+}
